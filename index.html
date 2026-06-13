@@ -12,18 +12,18 @@
 <style>
   :root{
     --ph-blue:#5B8FD9;
-    --ph-red:#FF8C7A;
+    --ph-red:#EC6450;
     --ph-yellow:#FFD97D;
     --accent-mint:#9BE3C8;
     --accent-lilac:#C9B6E4;
-    --bg:#FFF8F2;
+    --bg:#EBDDCF;
     --card:#ffffff;
-    --border:#F3E6DC;
-    --text:#4A4441;
-    --muted:#9C9189;
+    --border:#DBC9B8;
+    --text:#322C29;
+    --muted:#766B62;
     --radius:16px;
-    --tile-filter:none;
-    --shadow:0 4px 16px rgba(214,178,150,0.18);
+    --tile-filter:brightness(0.88) contrast(1.12) saturate(0.9);
+    --shadow:0 6px 18px rgba(120,90,60,0.18);
   }
   [data-theme="dark"]{
     --ph-blue:#8FB8F0;
@@ -593,16 +593,41 @@ async function flagPin(id){
   }
 }
 
+// Turn a dropped location back into a city/town name (Nominatim reverse geocode)
+async function reverseGeocode(latlng){
+  const cityField = document.getElementById('cityInput');
+  const status = document.getElementById('searchStatus');
+  cityField.value = '';
+  cityField.placeholder = 'Looking up your area…';
+  if (status) status.textContent = '📍 Finding your city/town…';
+  try{
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&addressdetails=1&lat=${latlng.lat}&lon=${latlng.lng}`;
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const data = await res.json();
+    const a = data.address || {};
+    const place = a.city || a.town || a.village || a.municipality || a.suburb || a.county || a.state || (data.display_name || '').split(',')[0];
+    if (place){
+      cityField.value = place;
+      if (status) status.textContent = `✅ Pin placed near ${place} — edit the city if it's not quite right.`;
+    } else if (status){
+      status.textContent = '📍 Pin placed — please type your city/town below.';
+    }
+  }catch(err){
+    if (status) status.textContent = '📍 Pin placed — please type your city/town below.';
+  }finally{
+    cityField.placeholder = 'e.g. Hamburg';
+  }
+}
+
 map.on('click', function(e){
   pendingLatLng = e.latlng;
   if (pendingMarker) map.removeLayer(pendingMarker);
   pendingMarker = L.marker(e.latlng, {icon: pendingIcon}).addTo(map);
   document.getElementById('pinFormCard').style.display = 'block';
-  document.getElementById('cityInput').value = '';
-  document.getElementById('cityInput').focus();
+  reverseGeocode(e.latlng);   // auto-fill the city/town from where the pin landed
   document.getElementById('pinFormCard').scrollIntoView({behavior:'smooth', block:'nearest'});
   const hint = document.getElementById('pinHint');
-  hint.textContent = '📍 Pin placed! Fill in the form below, or click elsewhere on the map to move it.';
+  hint.textContent = '📍 Pin placed! We filled in your area — add your story below, or click elsewhere to move it.';
   hint.classList.add('active');
 });
 
