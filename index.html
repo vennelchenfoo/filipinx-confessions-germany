@@ -79,6 +79,7 @@
   .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow);}
   .card h2{font-size:0.95rem;margin:0 0 12px;display:flex;align-items:center;gap:8px;color:var(--text);font-weight:700;letter-spacing:.2px;}
   .card h2 .icon{font-size:1.15rem;}
+  .card-sub{font-size:0.8rem;color:var(--muted);line-height:1.5;margin:-4px 0 14px;}
 
   .stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:0.85rem;}
   .stat-row .num{font-weight:700;color:var(--ph-red);font-size:0.92rem;}
@@ -141,6 +142,8 @@
   .campaign h3{margin:0 0 4px;font-size:0.92rem;}
   .campaign p{margin:0;font-size:0.82rem;color:var(--muted);line-height:1.5;}
   .campaign .tagrow{margin-top:8px;}
+  .campaign-link{display:inline-block;color:var(--ph-blue);font-weight:700;font-size:0.82rem;text-decoration:none;}
+  .campaign-link:hover{text-decoration:underline;}
 
   .direct-line .contact-row{display:block;font-size:0.86rem;margin:8px 0;color:var(--text);text-decoration:none;}
   .direct-line .contact-row b{color:var(--ph-red);}
@@ -154,6 +157,14 @@
 
   .pin-hint{display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--muted);margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:10px;border:1px dashed var(--border);font-weight:600;}
   .pin-hint.active{color:var(--ph-red);border-color:var(--ph-red);border-style:solid;background:rgba(255,140,122,0.08);}
+
+  /* ===== Philippine tricolor heart + flag pin ===== */
+  .ph-heart{display:inline-block;width:1em;height:1em;vertical-align:-0.16em;
+    background:linear-gradient(90deg,#0038A8 0 33.34%,#CE1126 33.34% 66.67%,#FCD116 66.67% 100%);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center/contain no-repeat;}
+  .leaflet-div-icon.ph-flag-pin{background:transparent;border:none;}
+  .ph-flag-pin svg{display:block;filter:drop-shadow(0 3px 2px rgba(0,0,0,0.32));}
 
   /* ===== Anonymous chat ===== */
   .online-pill{margin-left:auto;font-size:0.72rem;font-weight:700;color:var(--text);background:var(--bg);border:1px solid var(--border);padding:4px 11px;border-radius:14px;white-space:nowrap;}
@@ -208,7 +219,7 @@
   <div class="sidebar-group">
     <div class="card order-counter" style="text-align:center;">
       <div class="big-number" id="totalCount">0</div>
-      <div class="big-number-label">Kabayan have shared their story so far 💛</div>
+      <div class="big-number-label">Kabayan have shared their story so far <span class="ph-heart" aria-hidden="true"></span></div>
     </div>
 
     <div class="card order-stats">
@@ -235,7 +246,7 @@
       <div class="contact-row"><b>Email:</b> migrantegermany@gmail.com</div>
       <div class="contact-row"><b>Facebook:</b> facebook.com/MigranteGermany</div>
       <div class="contact-row"><b>Hotline (text/WhatsApp):</b> +49 XXX XXXXXXX</div>
-      <div class="anon-note">Reaching out is optional and separate from your anonymous pin. We never share your details publicly. 💛</div>
+      <div class="anon-note">Reaching out is optional and separate from your anonymous pin. We never share your details publicly. <span class="ph-heart" aria-hidden="true"></span></div>
     </div>
   </div>
 
@@ -297,7 +308,7 @@
           </div>
         </div>
         <div style="margin-top:14px;display:flex;gap:10px;align-items:center;">
-          <button type="submit" class="btn">💛 Share anonymously</button>
+          <button type="submit" class="btn"><span class="ph-heart" aria-hidden="true"></span> Share anonymously</button>
           <button type="button" class="btn-secondary" id="cancelPin">Cancel</button>
         </div>
       </form>
@@ -306,6 +317,7 @@
     <div class="bottom-grid order-bottom">
       <div class="card">
         <h2><span class="icon">📣</span> Campaigns by Migrante Germany</h2>
+        <p class="card-sub">Migrante Germany was established to advance the rights and welfare of the migrant sector — while taking part in the Filipino people's struggle for genuine freedom and democracy.</p>
         <div id="campaignsList"></div>
       </div>
       <div class="card">
@@ -324,7 +336,7 @@
       </div>
       <div class="chat-messages" id="chatMessages"></div>
       <form class="chat-input" id="chatForm">
-        <input type="text" id="chatInput" maxlength="500" autocomplete="off" placeholder="Type a message — be kind, stay anonymous 💛">
+        <input type="text" id="chatInput" maxlength="500" autocomplete="off" placeholder="Type a message — be kind, stay anonymous">
         <button type="submit" class="btn" id="chatSend">Send</button>
       </form>
       <div class="helptext" id="chatNote">No names, no logins — just Kabayan talking. Messages here are public to everyone in the room.</div>
@@ -335,7 +347,7 @@
 <!-- SHARE CARD MODAL -->
 <div class="modal-overlay" id="shareModal">
   <div class="modal-box">
-    <h2><span class="icon">💛</span> Salamat, Kabayan!</h2>
+    <h2><span class="icon"><span class="ph-heart" aria-hidden="true"></span></span> Salamat, Kabayan!</h2>
     <div class="sub">Your story has been added to Filipinx Confessions in Germany — anonymously. Want to spread the word? Share this card on Facebook or with your group chat.</div>
     <canvas id="shareCanvas" width="600" height="600"></canvas>
     <div class="modal-actions">
@@ -427,9 +439,7 @@ const SEED_PINS = [
 ];
 
 const SEED_CAMPAIGNS = [
-  {title:"Fair Recognition for Filipino Nurses", body:"Campaign demanding faster, fairer credential recognition (Anerkennung) for Filipino nurses and an end to prolonged 'assistant' classification on full pay.", tag:"Nursing / Care de-skilling"},
-  {title:"Know Your Rights: Au Pair Edition", body:"Free workshops (online & in-person) explaining legal working hours, host family obligations, and how to safely report exploitation.", tag:"Au pair / domestic worker exploitation"},
-  {title:"Babaylan Support Circle", body:"Confidential peer-support network for Filipinas facing domestic violence or residence-dependency issues — connect with trained volunteers.", tag:"Marriage migration / residence dependency"},
+  {title:"Free the Migrants Campaign", body:"A campaign to build our own power against those who profit from our misery — and to build a world of unity, justice, and peace where all are free to live, work, migrate, and return home on our own terms.", tag:"Migrant rights & solidarity", link:"https://internationalsolidarity.org/wp-content/uploads/2026/04/FTM-FAQ-Primer-online.pdf", linkText:"📄 Read the FAQ primer (PDF)"},
 ];
 
 /* ============ DATA LAYER (Supabase live, local demo fallback) ============ */
@@ -505,8 +515,8 @@ function subscribeRealtime(){
 function updateFooter(){
   const note = document.getElementById('footerNote');
   if (!note) return;
-  note.textContent = LIVE
-    ? 'Live — pins and chat are shared in real time across everyone, stored securely in Supabase. 💛'
+  note.innerHTML = LIVE
+    ? 'Live — pins and chat are shared in real time across everyone, stored securely in Supabase. <span class="ph-heart" aria-hidden="true"></span>'
     : 'Demo mode — data is stored locally in your browser only. Connect Supabase (see DEPLOYMENT_GUIDE.md) to make it live and shared.';
 }
 
@@ -522,10 +532,21 @@ let pendingLatLng = null;
 let pendingMarker = null;
 
 const pendingIcon = L.divIcon({
-  className: 'pending-pin',
-  html: '<div style="font-size:30px;line-height:1;transform:translate(-50%,-100%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));">📍</div>',
-  iconSize: [0,0],
-  iconAnchor: [0,0]
+  className: 'ph-flag-pin',
+  html: `<svg width="34" height="46" viewBox="0 0 36 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><clipPath id="phPinHead"><circle cx="18" cy="16" r="12"/></clipPath></defs>
+    <path d="M18 1C9.7 1 3 7.7 3 16c0 10 15 31 15 31s15-21 15-31C33 7.7 26.3 1 18 1z" fill="#ffffff" stroke="rgba(0,0,0,0.28)" stroke-width="1.2"/>
+    <g clip-path="url(#phPinHead)">
+      <rect x="6" y="4" width="24" height="12" fill="#0038A8"/>
+      <rect x="6" y="16" width="24" height="12" fill="#CE1126"/>
+      <path d="M6 4 L18 16 L6 28 Z" fill="#ffffff"/>
+      <circle cx="9.6" cy="16" r="2.4" fill="#FCD116"/>
+    </g>
+    <circle cx="18" cy="16" r="12" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="1"/>
+  </svg>`,
+  iconSize: [34,46],
+  iconAnchor: [17,45],
+  popupAnchor: [0,-42]
 });
 
 function colorForCategory(cat){
@@ -763,6 +784,7 @@ function renderAll(){
     <div class="campaign">
       <h3>${c.title}</h3>
       <p>${c.body}</p>
+      ${c.link ? `<p style="margin:6px 0 0;"><a class="campaign-link" href="${c.link}" target="_blank" rel="noopener noreferrer">${c.linkText || 'Learn more →'}</a></p>` : ''}
       <div class="tagrow"><span class="badge">${c.tag}</span></div>
     </div>
   `).join('');
