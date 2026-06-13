@@ -303,7 +303,7 @@
             <textarea id="issueInput" placeholder="Write freely in English, Tagalog, or German — whatever feels natural 💬"></textarea>
           </div>
           <div class="full">
-            <label>Optional — leave contact info only if you'd like Migrante Germany to reach out (kept private, never shown publicly)</label>
+            <label>Optional — leave contact info only if you'd like Migrante Germany to reach out. Stored privately for Migrante Germany only — never shown publicly or readable by other users.</label>
             <input type="text" id="contactInput" placeholder="Email, FB, or phone (optional)">
           </div>
         </div>
@@ -323,7 +323,6 @@
       <div class="card">
         <h2><span class="icon">🕒</span> Recent Stories</h2>
         <div id="feedList"></div>
-        <span class="admin-toggle" id="adminToggle">Show flagged (admin view)</span>
       </div>
     </div>
 
@@ -460,8 +459,9 @@ function demoLoadPins(){
   return arr;
 }
 function demoSavePins(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(pins)); }
-function demoLoadFlags(){ return JSON.parse(localStorage.getItem(FLAG_KEY) || "[]"); }
-function demoSaveFlags(){ localStorage.setItem(FLAG_KEY, JSON.stringify([...flaggedIds])); }
+/* pins THIS visitor chose to hide (their own reports) — local only, never shared */
+function loadHiddenLocal(){ return JSON.parse(localStorage.getItem(FLAG_KEY) || "[]"); }
+function saveHiddenLocal(){ localStorage.setItem(FLAG_KEY, JSON.stringify([...flaggedIds])); }
 
 /* add a pin only if we don't already have it (dedupes realtime echoes) */
 function upsertPin(row){
@@ -472,23 +472,19 @@ function upsertPin(row){
 
 /* ============ STARTUP ============ */
 async function init(){
+  flaggedIds = new Set(loadHiddenLocal()); // pins this visitor hid for themselves
   try {
     if (!SUPABASE_CONFIGURED) throw new Error("Supabase not configured yet");
     const { data: pinData, error: pinErr } = await sb
       .from('pins').select('*').order('created_at', { ascending: true });
     if (pinErr) throw pinErr;
-    const { data: flagData, error: flagErr } = await sb
-      .from('flags').select('target_id').eq('target_type', 'pin');
-    if (flagErr) throw flagErr;
     pins = pinData || [];
-    flaggedIds = new Set((flagData || []).map(f => f.target_id));
     LIVE = true;
     subscribeRealtime();
   } catch (err) {
     console.warn('Running in local demo mode:', err.message || err);
     LIVE = false;
     pins = demoLoadPins();
-    flaggedIds = new Set(demoLoadFlags());
   }
   renderMarkers();
   renderAll();
@@ -500,14 +496,6 @@ function subscribeRealtime(){
   sb.channel('public:pins')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pins' }, payload => {
       if (upsertPin(payload.new)) { renderMarkers(); renderAll(); }
-    })
-    .subscribe();
-  sb.channel('public:flags')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'flags' }, payload => {
-      if (payload.new.target_type === 'pin') {
-        flaggedIds.add(payload.new.target_id);
-        renderMarkers(); renderAll();
-      }
     })
     .subscribe();
 }
@@ -522,9 +510,10 @@ function updateFooter(){
 
 /* ============ MAP ============ */
 const map = L.map('map').setView([51.1657, 10.4515], 6);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap contributors',
-  maxZoom: 18
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  subdomains: 'abcd',
+  maxZoom: 20
 }).addTo(map);
 
 let markers = [];
@@ -585,7 +574,7 @@ function renderMarkers(){
       <span class="badge">${escapeHtml(p.occupation || "—")}</span><br>
       <div style="margin:6px 0;font-size:0.85em;">${escapeHtml(p.issue)}</div>
       <div style="font-size:0.75em;color:#888;">Tagged: ${cat}</div>
-      ${isFlagged ? '' : `<button onclick="flagPin(${JSON.stringify(p.id)})" style="margin-top:6px;font-size:0.7em;">🚩 Flag for review</button>`}
+      ${isFlagged ? '' : `<button onclick="flagPin(${JSON.stringify(p.id)})" style="margin-top:6px;font-size:0.7em;">🚩 Report this pin</button>`}
     `);
     markers.push(marker);
   });
@@ -593,14 +582,14 @@ function renderMarkers(){
 
 async function flagPin(id){
   if (flaggedIds.has(id)) return;
-  flaggedIds.add(id);
+  flaggedIds.add(id);   // hide it for this visitor right away
+  saveHiddenLocal();
   renderMarkers();
   renderAll();
+  // send a moderation report; admins review and hide it for everyone via the Supabase dashboard
   if (LIVE){
     try { await sb.from('flags').insert({ target_type: 'pin', target_id: id }); }
-    catch (err) { console.warn('Could not save flag:', err); }
-  } else {
-    demoSaveFlags();
+    catch (err) { console.warn('Could not submit report:', err); }
   }
 }
 
@@ -673,14 +662,15 @@ document.getElementById('cancelPin').addEventListener('click', ()=>{
 document.getElementById('pinForm').addEventListener('submit', async function(e){
   e.preventDefault();
   if (!pendingLatLng){ alert('Please click a location on the map first.'); return; }
+  const round = (n) => Math.round(n * 100) / 100; // ~1 km — keep pins at town level, never an exact address
+  const contactValue = (document.getElementById('contactInput').value || '').trim();
   const payload = {
-    lat: pendingLatLng.lat,
-    lng: pendingLatLng.lng,
+    lat: round(pendingLatLng.lat),
+    lng: round(pendingLatLng.lng),
     city: document.getElementById('cityInput').value || 'Unspecified',
     occupation: document.getElementById('occupationInput').value || null,
     generation: document.getElementById('generationInput').value || null,
-    issue: document.getElementById('issueInput').value || '(no details provided)',
-    contact: document.getElementById('contactInput').value || null
+    issue: document.getElementById('issueInput').value || '(no details provided)'
   };
 
   let saved;
@@ -689,6 +679,11 @@ document.getElementById('pinForm').addEventListener('submit', async function(e){
       const { data, error } = await sb.from('pins').insert(payload).select().single();
       if (error) throw error;
       saved = data;
+      if (contactValue){
+        // contact goes into a write-only table — never publicly readable, admins only
+        const { error: cErr } = await sb.from('pin_contacts').insert({ pin_id: saved.id, contact: contactValue });
+        if (cErr) console.warn('Contact not saved:', cErr);
+      }
     } catch (err) {
       console.error('Could not save pin:', err);
       alert('Sorry — your story could not be saved right now. Please try again in a moment.');
@@ -713,13 +708,6 @@ document.getElementById('pinForm').addEventListener('submit', async function(e){
   document.getElementById('searchStatus').textContent = '';
 
   openShareModal(saved, pins.length);
-});
-
-document.getElementById('adminToggle').addEventListener('click', ()=>{
-  showFlagged = !showFlagged;
-  document.getElementById('adminToggle').textContent = showFlagged ? "Hide flagged (admin view)" : "Show flagged (admin view)";
-  renderMarkers();
-  renderAll();
 });
 
 /* ============ SIDEBAR RENDERING ============ */

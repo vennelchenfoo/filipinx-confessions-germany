@@ -96,7 +96,8 @@ This lets Claude Code create the tables and verify everything for you.
 Easiest path: have Claude Code do this via MCP. Otherwise, paste the SQL below into Supabase's **SQL Editor** and run it.
 
 ```sql
--- Pins table: anonymous location submissions
+-- Pins: anonymous location submissions. Coordinates are rounded to ~town level
+-- in the frontend before insert, so an exact address is never stored.
 create table pins (
   id bigint generated always as identity primary key,
   lat double precision not null,
@@ -105,21 +106,32 @@ create table pins (
   occupation text,
   generation text,
   issue text not null,
-  contact text,
-  tags text[],                       -- optional; reserved for future filtering (frontend doesn't set it yet)
+  tags text[],                       -- optional; reserved for future filtering
+  status text not null default 'visible' check (status in ('visible','hidden')),
   created_at timestamptz default now()
 );
 
--- Messages table: anonymous chat (single 'general' room for now; 'room' allows more later)
+-- Contacts: WRITE-ONLY. Submitters can insert; no one (anon) can ever read.
+-- Only the service role (Supabase dashboard / admins) can read these. This keeps
+-- the "kept private, never shown publicly" promise true even via the raw API.
+create table pin_contacts (
+  id bigint generated always as identity primary key,
+  pin_id bigint references pins(id) on delete cascade,
+  contact text not null check (char_length(contact) <= 200),
+  created_at timestamptz default now()
+);
+
+-- Messages: anonymous chat (single 'general' room for now; 'room' allows more later)
 create table messages (
   id bigint generated always as identity primary key,
   room text not null default 'general',
   nickname text not null,
   text text not null,
+  status text not null default 'visible' check (status in ('visible','hidden')),
   created_at timestamptz default now()
 );
 
--- Flags table: moderation flags on pins or messages
+-- Flags: moderation REPORTS on pins or messages (admins review and act on them)
 create table flags (
   id bigint generated always as identity primary key,
   target_type text not null check (target_type in ('pin','message')),
@@ -128,32 +140,47 @@ create table flags (
   created_at timestamptz default now()
 );
 
--- Enable Row Level Security
+create index messages_room_created_idx on messages (room, created_at);
+create index flags_target_idx on flags (target_type, target_id);
+
+-- Row Level Security
 alter table pins enable row level security;
+alter table pin_contacts enable row level security;
 alter table messages enable row level security;
 alter table flags enable row level security;
 
--- Allow anyone (anon) to read and insert — auto-publish model
-create policy "Anyone can read pins" on pins for select using (true);
+-- Public READ is limited to VISIBLE rows; hidden = moderated out, never sent to clients
+create policy "Anyone can read visible pins" on pins for select using (status = 'visible');
 create policy "Anyone can insert pins" on pins for insert with check (true);
 
-create policy "Anyone can read messages" on messages for select using (true);
+create policy "Anyone can read visible messages" on messages for select using (status = 'visible');
 create policy "Anyone can insert messages" on messages for insert with check (true);
 
+-- Reports: anyone can submit one; reading the report list is fine (no PII in it)
 create policy "Anyone can read flags" on flags for select using (true);
 create policy "Anyone can insert flags" on flags for insert with check (true);
 
--- No update/delete policies = no one (except the service role) can edit or delete rows.
+-- Contacts: insert-only. NO select/update/delete policy => admins (service role) only.
+create policy "Anyone can submit a contact" on pin_contacts for insert with check (true);
 
--- Enable Realtime so pins, chat, and flags update live for everyone
-alter publication supabase_realtime add table pins, messages, flags;
+-- No update/delete policies anywhere = anon can never edit or delete a row.
+-- Admins moderate from the dashboard (service role bypasses RLS): set status='hidden'.
+
+-- Anti-abuse: bound payload sizes so a script can't insert giant rows
+alter table pins add constraint pins_issue_len check (char_length(issue) <= 5000);
+alter table pins add constraint pins_city_len check (char_length(city) <= 120);
+alter table messages add constraint messages_text_len check (char_length(text) <= 1000);
+alter table messages add constraint messages_nickname_len check (char_length(nickname) <= 60);
+
+-- Realtime: stream new pins + chat to all clients
+alter publication supabase_realtime add table pins, messages;
 ```
 
 **To do this with Claude Code**, paste this prompt (it will run the SQL via the Supabase MCP):
 
-> "Using the Supabase MCP, create the `pins`, `messages`, and `flags` tables with the schema and RLS policies in DEPLOYMENT_GUIDE.md Part 4, then add `pins`, `messages`, and `flags` to the `supabase_realtime` publication."
+> "Using the Supabase MCP, create the `pins`, `pin_contacts`, `messages`, and `flags` tables exactly as in DEPLOYMENT_GUIDE.md Part 4, then add `pins` and `messages` to the `supabase_realtime` publication."
 
-> 🔓 **About the security model — read this before launch.** `select using (true)` means anyone with the (public) anon key can read *every* row directly, and `insert with check (true)` means anyone can insert pins, messages, and flags with **no rate limit and no captcha**. The frontend hides flagged pins, but that filter is **client-side only and bypassable** — and because anyone can insert flags, a bad actor could "flag-bomb" legitimate pins to hide them. For a small community prototype this is an acceptable trade-off. If abuse becomes a problem, the real fix is a `status` column on `pins`/`messages` (`'visible'`/`'hidden'`) where the read policy is `using (status = 'visible')` and only an admin (service role / Supabase dashboard) can change it — see *Ongoing maintenance*.
+> 🔒 **Security model (what's enforced).** Reads are limited to `status = 'visible'` rows, so admin-hidden content is never sent to any client. The **`contact` field is write-only** — submitters can insert it but no one with the public anon key can read it (verified by probing the live API). Anyone can insert pins/messages/reports (the intended anonymous auto-publish model), but **no one can update or delete** — only the service role (dashboard) can, which is how admins moderate. Length limits cap abusive payloads. **Residual risk:** there is still no rate limit / captcha on inserts, so high-volume spam is possible — add Cloudflare Turnstile or a rate-limiting Edge Function if it becomes a problem.
 
 ---
 
@@ -162,8 +189,9 @@ alter publication supabase_realtime add table pins, messages, flags;
 The refactor is **already implemented** in `portal_prototype.html`. It includes:
 
 - Supabase JS client via CDN, with **automatic fallback to local demo mode** if keys are missing or the backend is unreachable.
-- Pins and flags read from / written to Supabase, with a live `postgres_changes` subscription so the map, tally, and feed update for everyone without a refresh.
+- Pins read from / written to Supabase, with a live `postgres_changes` subscription so the map, tally, and feed update for everyone without a refresh.
 - An **anonymous chat room** (`messages` table) with the same realtime pattern, a per-browser anonymous nickname (e.g. `Kabayan482`, stored in localStorage, reshuffleable), and a **live "online now" count via Supabase Realtime Presence**.
+- **Privacy hardening:** map coordinates are rounded to ~town level before insert; the optional contact info is written to the read-protected `pin_contacts` table; the 🚩 button files a moderation **report** (admins hide via the dashboard) rather than letting any visitor hide content.
 - **HTML escaping** on all user-supplied content (pins + chat) to prevent stored-XSS now that content is shared between users.
 
 **All you do is paste your two public values.** Open `portal_prototype.html` and edit the top of the `<script>` block:
@@ -254,8 +282,18 @@ On by default — every `git push` to `main` triggers a new deploy (see the **De
 
 ## Ongoing maintenance notes
 
-- **Moderation (real, not client-side):** the current model hides flagged pins in the browser, which is bypassable. For genuine moderation, add a `status text default 'visible'` column to `pins` (and `messages`), change the read policy to `using (status = 'visible')`, and flip rows to `'hidden'` only from the Supabase dashboard (service role). Consider giving Migrante Germany admins a Supabase login (table-editor role) to review flags and hide content.
-- **Spam / abuse:** anonymous insert has no rate limit. If spam appears, options include a lightweight captcha, a Supabase Edge Function that rate-limits inserts, or moving inserts behind a function instead of direct table access.
+### Admin & moderation runbook
+
+You moderate everything from the **Supabase dashboard**, which uses the service role and bypasses RLS — no admin login is built into the public site (by design; there are no accounts there). To give a Migrante Germany colleague access: **Supabase → Project Settings → Team → Invite** (they get the same dashboard powers).
+
+- **Hide a pin or message (recommended):** **Table Editor → `pins`** (or `messages`) → find the row → set **`status`** to `hidden` → save. It disappears for everyone instantly on their next load, and is never sent over the API/Realtime again. To restore, set it back to `visible`. (Hiding > deleting — it's reversible and keeps a record.)
+- **Review reports:** **Table Editor → `flags`** shows what visitors reported (`target_type` = `pin`/`message`, `target_id` = the row id). Look up that id in `pins`/`messages` and decide whether to hide it.
+- **Read a submitter's contact info:** **Table Editor → `pin_contacts`** (only visible to you as admin). Join on `pin_id` to see which pin it belongs to, or run in the SQL Editor:
+  `select p.city, p.issue, c.contact from pins p join pin_contacts c on c.pin_id = p.id order by c.created_at desc;`
+- **Delete spam permanently:** Table Editor → select the row(s) → delete. Deleting a pin also removes its contact (cascade).
+- **Bulk actions / queries:** the **SQL Editor** handles everything Table Editor can't, e.g. hide all pins from a spammer, or wipe test rows before launch:
+  `delete from messages where text ilike '%spam phrase%';`
+- **Spam / abuse (residual risk):** inserts still have no rate limit or captcha. If you get flooded, add **Cloudflare Turnstile** (free) on the submit/chat actions, or route inserts through a rate-limiting **Supabase Edge Function** instead of direct table writes.
 - **Costs:** Supabase free tier gives 500 MB database + generous bandwidth — plenty for this stage. (The widely-quoted "50k MAU" figure is the *Auth* limit; this app uses no auth, so the DB size and bandwidth are the real ceilings.) Revisit if it grows.
 - **Custom domain:** Netlify supports custom domains (e.g. `tambayan.migrantegermany.org`) with free auto-SSL, if Migrante Germany wants to brand it later.
 - **Rate limits:** the Nominatim geocoding search has a usage policy (max ~1 request/second, no heavy automated use) — fine for normal user traffic, but don't batch-geocode through it.
