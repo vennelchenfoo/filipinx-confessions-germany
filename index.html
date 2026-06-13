@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filipinx Confessions in Germany — Migrante Germany</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ph-blue:#5B8FD9;
+    --ph-red:#FF8C7A;
+    --ph-yellow:#FFD97D;
+    --accent-mint:#9BE3C8;
+    --accent-lilac:#C9B6E4;
+    --bg:#FFF8F2;
+    --card:#ffffff;
+    --border:#F3E6DC;
+    --text:#4A4441;
+    --muted:#9C9189;
+    --radius:16px;
+    --tile-filter:none;
+    --shadow:0 4px 16px rgba(214,178,150,0.18);
+  }
+  [data-theme="dark"]{
+    --ph-blue:#8FB8F0;
+    --ph-red:#FFAD9E;
+    --ph-yellow:#FFE08A;
+    --accent-mint:#9BE3C8;
+    --accent-lilac:#D6C6F0;
+    --bg:#2A2630;
+    --card:#34303B;
+    --border:#433E4A;
+    --text:#F3ECE6;
+    --muted:#B0A8B5;
+    --shadow:0 4px 16px rgba(0,0,0,0.3);
+    --tile-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Nunito',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s;}
+  h1,h2,h3,.btn,.theme-toggle{font-family:'Quicksand','Nunito',sans-serif;}
+  header{background:linear-gradient(120deg,var(--ph-red) 0%, var(--ph-yellow) 50%, var(--accent-mint) 100%);color:#4A4441;padding:18px 26px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  [data-theme="dark"] header{color:#2A2630;}
+  header .brand{display:flex;align-items:center;gap:14px;}
+  header .brand .flag{width:38px;height:38px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;box-shadow:var(--shadow);}
+  header h1{font-size:1.7rem;margin:0;font-weight:700;letter-spacing:.3px;}
+  header p{margin:4px 0 0;font-size:0.88rem;opacity:0.85;}
+  @media (max-width:640px){header h1{font-size:1.25rem;}}
+  header .right{display:flex;align-items:center;gap:10px;}
+  header .tagline{font-size:0.75rem;background:rgba(255,255,255,0.55);padding:7px 14px;border-radius:20px;font-weight:600;}
+  .theme-toggle{background:rgba(255,255,255,0.55);border:none;color:#4A4441;border-radius:20px;padding:7px 14px;font-size:0.75rem;cursor:pointer;font-weight:700;}
+  .theme-toggle:hover{background:rgba(255,255,255,0.8);}
+  @media (max-width:520px){
+    header{flex-direction:column;align-items:flex-start;gap:8px;}
+    header .right{flex-wrap:wrap;}
+    header .tagline{display:none;}
+    .modal-box{padding:16px;max-width:100%;}
+    .modal-actions{flex-direction:column;}
+    .modal-actions .btn,.modal-actions .btn-secondary{width:100%;}
+  }
+
+  .layout{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:14px;max-width:1500px;margin:0 auto;}
+  @media (max-width:980px){
+    .layout{display:flex;flex-direction:column;gap:0;padding:10px;}
+    .sidebar-group,.main-group{display:contents;}
+    .order-counter{order:1;}
+    .order-map{order:2;}
+    .order-pinform{order:3;}
+    .order-stats{order:4;}
+    .order-issues{order:5;}
+    .order-directline{order:6;}
+    .order-bottom{order:7;}
+    .order-chat{order:8;}
+  }
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .card h2{font-size:0.95rem;margin:0 0 12px;display:flex;align-items:center;gap:8px;color:var(--text);font-weight:700;letter-spacing:.2px;}
+  .card h2 .icon{font-size:1.15rem;}
+
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:0.85rem;}
+  .stat-row .num{font-weight:700;color:var(--ph-red);font-size:0.92rem;}
+  .big-number{font-size:2.4rem;font-weight:800;color:var(--ph-red);line-height:1;font-family:'Quicksand',sans-serif;}
+  .big-number-label{font-size:0.78rem;color:var(--muted);margin-top:4px;}
+
+  .stat-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .stat-cols h3{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:0 0 6px;font-weight:700;}
+
+  .tag-bar-row{margin:10px 0;}
+  .tag-bar-label{display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px;gap:8px;}
+  .tag-bar-label span:first-child{color:var(--text);}
+  .tag-bar-bg{background:var(--bg);border-radius:6px;height:7px;overflow:hidden;}
+  .tag-bar-fill{background:linear-gradient(90deg,var(--ph-red),var(--ph-yellow));height:100%;border-radius:6px;transition:width .4s ease;}
+
+  #map{height:520px;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;}
+  .leaflet-tile-pane{filter:var(--tile-filter);}
+  @media (max-width:640px){
+    #map{height:380px;}
+    .leaflet-popup-content{font-size:0.9rem;}
+  }
+
+  .location-search{display:flex;gap:8px;margin-bottom:10px;}
+  .location-search input{flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:24px;font-size:0.88rem;font-family:inherit;background:var(--bg);color:var(--text);}
+  .location-search input:focus{outline:none;border-color:var(--ph-red);}
+  .location-search .btn-secondary{border-radius:24px;padding:10px 18px;white-space:nowrap;}
+  .search-status{font-size:0.78rem;color:var(--muted);margin-bottom:8px;min-height:1.1em;}
+  @media (max-width:640px){
+    .location-search{flex-direction:column;}
+    .location-search .btn-secondary{width:100%;}
+  }
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;}
+  .form-grid label{font-size:0.78rem;font-weight:700;color:var(--text);display:block;margin-bottom:4px;}
+  .form-grid .full{grid-column:1/-1;}
+  select,input,textarea{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:0.88rem;font-family:inherit;background:var(--bg);color:var(--text);}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--ph-red);}
+  textarea{resize:vertical;min-height:64px;}
+  .btn{background:var(--ph-red);color:#fff;border:none;padding:11px 22px;border-radius:24px;font-size:0.92rem;font-weight:700;cursor:pointer;box-shadow:var(--shadow);}
+  .btn:hover{background:#ff7561;transform:translateY(-1px);}
+  .btn-secondary{background:transparent;color:var(--muted);border:1.5px solid var(--border);padding:10px 18px;font-size:0.85rem;border-radius:24px;cursor:pointer;font-weight:700;}
+  .btn-secondary:hover{background:var(--border);}
+  .helptext{font-size:0.73rem;color:var(--muted);margin-top:8px;line-height:1.4;}
+  @media (max-width:640px){
+    .form-grid{grid-template-columns:1fr;gap:10px;}
+    select,input,textarea{font-size:1rem;padding:12px 14px;}
+    .btn,.btn-secondary{width:100%;padding:14px 18px;font-size:1rem;}
+    .btn + .btn-secondary, .btn-secondary + .btn-secondary{margin-top:2px;}
+    #pinFormCard form > div[style]{flex-direction:column;}
+  }
+
+  .feed-item{padding:12px 0;font-size:0.85rem;border-top:1px dashed var(--border);line-height:1.45;}
+  .feed-item:first-child{border-top:none;}
+  .feed-item .meta{color:var(--muted);font-size:0.72rem;margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;}
+  .badge{display:inline-block;background:var(--bg);color:var(--text);font-size:0.7rem;padding:3px 10px;border-radius:12px;font-weight:700;margin-right:4px;border:1px solid var(--border);}
+  .badge.flagged{background:var(--ph-red);color:#fff;border-color:var(--ph-red);}
+
+  .campaign{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:var(--bg);}
+  .campaign:last-child{margin-bottom:0;}
+  .campaign h3{margin:0 0 4px;font-size:0.92rem;}
+  .campaign p{margin:0;font-size:0.82rem;color:var(--muted);line-height:1.5;}
+  .campaign .tagrow{margin-top:8px;}
+
+  .direct-line .contact-row{display:block;font-size:0.86rem;margin:8px 0;color:var(--text);text-decoration:none;}
+  .direct-line .contact-row b{color:var(--ph-red);}
+
+  .bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media (max-width:980px){.bottom-grid{grid-template-columns:1fr;}}
+
+  footer{text-align:center;font-size:0.78rem;color:var(--muted);padding:24px;line-height:1.6;}
+  .anon-note{font-size:0.76rem;background:var(--bg);border:1px dashed var(--border);padding:10px 12px;border-radius:10px;margin-top:10px;color:var(--muted);line-height:1.45;}
+  .admin-toggle{font-size:0.72rem;color:var(--muted);cursor:pointer;text-decoration:underline;margin-top:8px;display:inline-block;}
+
+  .pin-hint{display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--muted);margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:10px;border:1px dashed var(--border);font-weight:600;}
+  .pin-hint.active{color:var(--ph-red);border-color:var(--ph-red);border-style:solid;background:rgba(255,140,122,0.08);}
+
+  /* ===== Anonymous chat ===== */
+  .online-pill{margin-left:auto;font-size:0.72rem;font-weight:700;color:var(--text);background:var(--bg);border:1px solid var(--border);padding:4px 11px;border-radius:14px;white-space:nowrap;}
+  .chat-you{font-size:0.76rem;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+  .chat-you b{color:var(--ph-red);}
+  .nick-shuffle{background:none;border:none;cursor:pointer;font-size:0.95rem;padding:0;line-height:1;}
+  .chat-messages{height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:9px;margin-bottom:10px;}
+  .chat-msg{font-size:0.86rem;line-height:1.4;}
+  .chat-msg .who{font-weight:700;color:var(--ph-blue);font-size:0.78rem;}
+  .chat-msg.me .who{color:var(--ph-red);}
+  .chat-msg .when{color:var(--muted);font-size:0.68rem;margin-left:6px;}
+  .chat-msg .body{display:block;margin-top:2px;word-break:break-word;}
+  .chat-empty{color:var(--muted);font-size:0.82rem;text-align:center;margin:auto;}
+  .chat-input{display:flex;gap:8px;}
+  .chat-input input{flex:1;border-radius:24px;}
+  .chat-input .btn{padding:10px 22px;}
+  @media (max-width:640px){
+    .chat-messages{height:240px;}
+    .chat-input{flex-direction:column;}
+    .chat-input .btn{width:100%;}
+  }
+
+  /* ===== Share modal ===== */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(74,68,65,0.55);z-index:1000;align-items:center;justify-content:center;padding:20px;}
+  .modal-overlay.show{display:flex;}
+  .modal-box{background:var(--card);border-radius:var(--radius);padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,0.25);}
+  .modal-box h2{justify-content:center;margin-bottom:6px;}
+  .modal-box .sub{font-size:0.85rem;color:var(--muted);margin-bottom:14px;}
+  #shareCanvas{width:100%;border-radius:12px;border:1px solid var(--border);margin-bottom:16px;}
+  .modal-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="flag">🇵🇭</div>
+    <div>
+      <h1>Filipinx Confessions in Germany</h1>
+      <p>Kumusta, Kabayan! A safe, anonymous space to share your story — by Migrante Germany</p>
+    </div>
+  </div>
+  <div class="right">
+    <div class="tagline">🔒 100% Anonymous — no names, no exact addresses</div>
+    <button class="theme-toggle" id="themeToggle">🌙 Dark mode</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar-group">
+    <div class="card order-counter" style="text-align:center;">
+      <div class="big-number" id="totalCount">0</div>
+      <div class="big-number-label">Kabayan have shared their story so far 💛</div>
+    </div>
+
+    <div class="card order-stats">
+      <div class="stat-cols">
+        <div>
+          <h3>By Generation</h3>
+          <div id="genStats"></div>
+        </div>
+        <div>
+          <h3>Top Cities</h3>
+          <div id="regionStats"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card order-issues">
+      <h2><span class="icon">💬</span> What's on everyone's mind</h2>
+      <div id="issueStats"></div>
+      <div class="helptext">Auto-tagged from what people write — not a fixed checklist.</div>
+    </div>
+
+    <div class="card direct-line order-directline">
+      <h2><span class="icon">☎️</span> Talk to Migrante Germany</h2>
+      <div class="contact-row"><b>Email:</b> migrantegermany@gmail.com</div>
+      <div class="contact-row"><b>Facebook:</b> facebook.com/MigranteGermany</div>
+      <div class="contact-row"><b>Hotline (text/WhatsApp):</b> +49 XXX XXXXXXX</div>
+      <div class="anon-note">Reaching out is optional and separate from your anonymous pin. We never share your details publicly. 💛</div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="main-group">
+    <div class="card order-map">
+      <h2><span class="icon">📍</span> Tap the map to drop your pin</h2>
+      <div class="location-search">
+        <input type="text" id="locationSearchInput" placeholder="🔎 Or type your city/town (e.g. Hamburg) and press Enter…">
+        <button type="button" class="btn-secondary" id="locationSearchBtn">Find</button>
+      </div>
+      <div class="search-status" id="searchStatus"></div>
+      <div id="map"></div>
+      <div class="pin-hint" id="pinHint">👆 Click anywhere on the map of Germany to mark where you are, or type your city above.</div>
+      <div class="anon-note">Pins are placed at city/town level only — never at exact addresses — so your privacy is always protected.</div>
+    </div>
+
+    <div class="card order-pinform" id="pinFormCard" style="display:none;">
+      <h2><span class="icon">✏️</span> Tell us your story — it's safe here</h2>
+      <form id="pinForm">
+        <div class="form-grid">
+          <div class="full">
+            <label>City / Town (auto-filled from your pin — you can edit)</label>
+            <input type="text" id="cityInput" placeholder="e.g. Hamburg">
+          </div>
+          <div>
+            <label>Occupation / Sector</label>
+            <select id="occupationInput">
+              <option value="">Select…</option>
+              <option>Nursing / Healthcare / Care work</option>
+              <option>Au pair</option>
+              <option>Domestic work</option>
+              <option>Hospitality / Restaurant</option>
+              <option>Cleaning / Maintenance</option>
+              <option>Seafarer (in port)</option>
+              <option>Student / Trainee</option>
+              <option>IT / Engineering / Skilled professional</option>
+              <option>Logistics / Driving</option>
+              <option>Homemaker / Family migrant</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label>Generation in Germany</label>
+            <select id="generationInput">
+              <option value="">Select…</option>
+              <option value="1st">1st generation (migrated myself)</option>
+              <option value="2nd">2nd generation</option>
+              <option value="3rd">3rd generation+</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>What's the main issue or concern you'd like addressed?</label>
+            <textarea id="issueInput" placeholder="Write freely in English, Tagalog, or German — whatever feels natural 💬"></textarea>
+          </div>
+          <div class="full">
+            <label>Optional — leave contact info only if you'd like Migrante Germany to reach out (kept private, never shown publicly)</label>
+            <input type="text" id="contactInput" placeholder="Email, FB, or phone (optional)">
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center;">
+          <button type="submit" class="btn">💛 Share anonymously</button>
+          <button type="button" class="btn-secondary" id="cancelPin">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="bottom-grid order-bottom">
+      <div class="card">
+        <h2><span class="icon">📣</span> Campaigns by Migrante Germany</h2>
+        <div id="campaignsList"></div>
+      </div>
+      <div class="card">
+        <h2><span class="icon">🕒</span> Recent Stories</h2>
+        <div id="feedList"></div>
+        <span class="admin-toggle" id="adminToggle">Show flagged (admin view)</span>
+      </div>
+    </div>
+
+    <div class="card order-chat" id="chatCard">
+      <h2><span class="icon">💬</span> Anonymous Tambayan Chat
+        <span class="online-pill" id="onlinePill" title="People here right now">🟢 <span id="onlineCount">0</span> online</span>
+      </h2>
+      <div class="chat-you">You're chatting anonymously as <b id="chatNick">—</b>
+        <button type="button" class="nick-shuffle" id="nickShuffle" title="Get a new anonymous name">🎲</button>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <form class="chat-input" id="chatForm">
+        <input type="text" id="chatInput" maxlength="500" autocomplete="off" placeholder="Type a message — be kind, stay anonymous 💛">
+        <button type="submit" class="btn" id="chatSend">Send</button>
+      </form>
+      <div class="helptext" id="chatNote">No names, no logins — just Kabayan talking. Messages here are public to everyone in the room.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE CARD MODAL -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal-box">
+    <h2><span class="icon">💛</span> Salamat, Kabayan!</h2>
+    <div class="sub">Your story has been added to Filipinx Confessions in Germany — anonymously. Want to spread the word? Share this card on Facebook or with your group chat.</div>
+    <canvas id="shareCanvas" width="600" height="600"></canvas>
+    <div class="modal-actions">
+      <button class="btn" id="downloadCardBtn">⬇️ Download image</button>
+      <button class="btn-secondary" id="shareFbBtn">📘 Share on Facebook</button>
+      <button class="btn-secondary" id="closeShareBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Filipinx Confessions in Germany · Organized by Migrante Germany<br>
+  <span id="footerNote">Loading…</span>
+</footer>
+
+<script>
+/* ============ SUPABASE CONFIG ============ */
+/* Paste your project values below after you create the Supabase project.
+   Until BOTH are filled in, the page runs in LOCAL DEMO MODE (seed data,
+   no live sharing). See DEPLOYMENT_GUIDE.md Part 1 and Part 5. */
+const SUPABASE_URL = "https://eflnsdavjdwqjwdxvcji.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Pj17uue_WlC0n4gV2m9j8A_cLCJ0p61";
+
+const SUPABASE_CONFIGURED =
+  !SUPABASE_URL.includes("YOUR-PROJECT-REF") &&
+  !SUPABASE_ANON_KEY.includes("YOUR-ANON");
+
+let sb = null;
+if (SUPABASE_CONFIGURED && window.supabase) {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+/* LIVE flips to true once we successfully load from Supabase. If anything
+   fails (not configured, offline, tables missing) we fall back to local
+   demo mode so the page never breaks. */
+let LIVE = false;
+
+/* ============ ANONYMOUS IDENTITY ============ */
+const NICK_KEY = "tinig_nick_v1";
+const NICK_PREFIXES = ["Kabayan","Kababayan","Pinoy","Pinay","Ate","Kuya","Tito","Tita","Bayani","Tambay","Diwa","Mahal"];
+function makeNickname(){
+  const p = NICK_PREFIXES[Math.floor(Math.random()*NICK_PREFIXES.length)];
+  return p + Math.floor(100 + Math.random()*900);
+}
+let myNickname = localStorage.getItem(NICK_KEY);
+if (!myNickname){ myNickname = makeNickname(); localStorage.setItem(NICK_KEY, myNickname); }
+/* unique per-tab id so the online count tracks open sessions, not nicknames */
+const SESSION_ID = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("s" + Math.random().toString(36).slice(2));
+
+/* ============ HTML ESCAPING (shared, untrusted user content) ============ */
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+/* ============ CATEGORY KEYWORD MAP (auto-tagging) ============ */
+const ISSUE_CATEGORIES = {
+  "Nursing / Care de-skilling": ["nurse","nursing","caregiver","care work","de-skill","deskilling","recognition of credentials","triple win","hospital","patient"],
+  "Au pair / domestic worker exploitation": ["au pair","aupair","domestic worker","overtime","unpaid","host family","employer abuse","debt bondage","agency fee"],
+  "Marriage migration / residence dependency": ["marriage","spouse","husband","wife","divorce","domestic violence","visa depend","residence permit tied","sponsor"],
+  "Racism / discrimination": ["racis","discrimina","stereotype","bully","harass","xenophob"],
+  "Undocumented status / access to services": ["undocumented","no papers","illegal status","deport","section 87","afraid to report","no insurance"],
+  "Labor rights / wages / working conditions": ["wage","salary","overtime pay","contract","union","working hours","minimum wage","unfair dismissal","work permit"],
+  "Housing": ["housing","rent","apartment","landlord","eviction","accommodation"],
+  "Family reunification / visa": ["family reunification","visa delay","embassy","passport","reunite","children left behind"],
+  "Isolation / mental health": ["lonely","isolat","homesick","mental health","depress","stress","anxiety"],
+};
+
+function autoTag(text){
+  const t = text.toLowerCase();
+  for (const [cat, kws] of Object.entries(ISSUE_CATEGORIES)){
+    if (kws.some(k=>t.includes(k))) return cat;
+  }
+  return "Other / general concern";
+}
+
+/* ============ SEED DATA ============ */
+const SEED_PINS = [
+  {lat:53.5511,lng:9.9937,city:"Hamburg",occupation:"Nursing / Healthcare / Care work",generation:"1st",issue:"I'm still classified as a nursing assistant after 2 years even though I have a BSN. The recognition process for my credentials is so slow and I'm paid less than my German colleagues doing the same work."},
+  {lat:48.1351,lng:11.5820,city:"Munich",occupation:"Au pair",generation:"1st",issue:"My host family makes me work way more than 30 hours a week and treats me like a full-time cleaner, not childcare. I don't know who to talk to."},
+  {lat:50.9375,lng:6.9603,city:"Cologne",occupation:"Homemaker / Family migrant",generation:"1st",issue:"My residence permit is tied to my husband for 3 years and I feel trapped because my degree from the Philippines isn't recognized here so I can't work independently."},
+  {lat:52.5200,lng:13.4050,city:"Berlin",occupation:"IT / Engineering / Skilled professional",generation:"2nd",issue:"I sometimes get racist comments at work about being 'just a domestic worker's kid' even though I was born here and have an engineering degree."},
+  {lat:48.7758,lng:9.1829,city:"Stuttgart",occupation:"Cleaning / Maintenance",generation:"1st",issue:"I don't have proper documentation and I'm scared to go to the doctor because clinics might report me. I rely on charity clinics only."},
+  {lat:51.2277,lng:6.7735,city:"Düsseldorf",occupation:"Nursing / Healthcare / Care work",generation:"1st",issue:"Overtime is constant in the hospital and understaffing makes the work exhausting. Union rep said wages haven't kept up with cost of living."},
+  {lat:53.0793,lng:8.8017,city:"Bremen",occupation:"Seafarer (in port)",generation:"1st",issue:"I only have one day in port and there's no easy way to connect with other Filipinos or get information about our rights as seafarers."},
+  {lat:50.1109,lng:8.6821,city:"Frankfurt",occupation:"Student / Trainee",generation:"1st",issue:"Feeling really isolated and homesick, hard to find a Filipino community here in Frankfurt to connect with."},
+  {lat:48.4011,lng:9.9876,city:"Ulm",occupation:"Domestic work",generation:"1st",issue:"My agency charged me thousands of euros in placement fees before I even started working, now I'm paying off debt for over a year."},
+  {lat:51.3397,lng:12.3731,city:"Leipzig",occupation:"Homemaker / Family migrant",generation:"2nd",issue:"Looking for housing has been really hard, landlords seem to discriminate against foreign-sounding names."},
+];
+
+const SEED_CAMPAIGNS = [
+  {title:"Fair Recognition for Filipino Nurses", body:"Campaign demanding faster, fairer credential recognition (Anerkennung) for Filipino nurses and an end to prolonged 'assistant' classification on full pay.", tag:"Nursing / Care de-skilling"},
+  {title:"Know Your Rights: Au Pair Edition", body:"Free workshops (online & in-person) explaining legal working hours, host family obligations, and how to safely report exploitation.", tag:"Au pair / domestic worker exploitation"},
+  {title:"Babaylan Support Circle", body:"Confidential peer-support network for Filipinas facing domestic violence or residence-dependency issues — connect with trained volunteers.", tag:"Marriage migration / residence dependency"},
+];
+
+/* ============ DATA LAYER (Supabase live, local demo fallback) ============ */
+const STORAGE_KEY = "tinig_pins_v1";
+const FLAG_KEY = "tinig_flags_v1";
+const CHAT_KEY = "tinig_chat_v1";
+
+let pins = [];
+let flaggedIds = new Set();
+let showFlagged = false;
+
+/* --- local demo persistence --- */
+function demoLoadPins(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  let arr = raw ? JSON.parse(raw) : SEED_PINS.slice();
+  arr = arr.map((p, i) => (p.id != null ? p : { ...p, id: i + 1 }));
+  if (!raw) localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  return arr;
+}
+function demoSavePins(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(pins)); }
+function demoLoadFlags(){ return JSON.parse(localStorage.getItem(FLAG_KEY) || "[]"); }
+function demoSaveFlags(){ localStorage.setItem(FLAG_KEY, JSON.stringify([...flaggedIds])); }
+
+/* add a pin only if we don't already have it (dedupes realtime echoes) */
+function upsertPin(row){
+  if (pins.some(p => p.id === row.id)) return false;
+  pins.push(row);
+  return true;
+}
+
+/* ============ STARTUP ============ */
+async function init(){
+  try {
+    if (!SUPABASE_CONFIGURED) throw new Error("Supabase not configured yet");
+    const { data: pinData, error: pinErr } = await sb
+      .from('pins').select('*').order('created_at', { ascending: true });
+    if (pinErr) throw pinErr;
+    const { data: flagData, error: flagErr } = await sb
+      .from('flags').select('target_id').eq('target_type', 'pin');
+    if (flagErr) throw flagErr;
+    pins = pinData || [];
+    flaggedIds = new Set((flagData || []).map(f => f.target_id));
+    LIVE = true;
+    subscribeRealtime();
+  } catch (err) {
+    console.warn('Running in local demo mode:', err.message || err);
+    LIVE = false;
+    pins = demoLoadPins();
+    flaggedIds = new Set(demoLoadFlags());
+  }
+  renderMarkers();
+  renderAll();
+  updateFooter();
+  initChat();
+}
+
+function subscribeRealtime(){
+  sb.channel('public:pins')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pins' }, payload => {
+      if (upsertPin(payload.new)) { renderMarkers(); renderAll(); }
+    })
+    .subscribe();
+  sb.channel('public:flags')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'flags' }, payload => {
+      if (payload.new.target_type === 'pin') {
+        flaggedIds.add(payload.new.target_id);
+        renderMarkers(); renderAll();
+      }
+    })
+    .subscribe();
+}
+
+function updateFooter(){
+  const note = document.getElementById('footerNote');
+  if (!note) return;
+  note.textContent = LIVE
+    ? 'Live — pins and chat are shared in real time across everyone, stored securely in Supabase. 💛'
+    : 'Demo mode — data is stored locally in your browser only. Connect Supabase (see DEPLOYMENT_GUIDE.md) to make it live and shared.';
+}
+
+/* ============ MAP ============ */
+const map = L.map('map').setView([51.1657, 10.4515], 6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors',
+  maxZoom: 18
+}).addTo(map);
+
+let markers = [];
+let pendingLatLng = null;
+let pendingMarker = null;
+
+const pendingIcon = L.divIcon({
+  className: 'pending-pin',
+  html: '<div style="font-size:30px;line-height:1;transform:translate(-50%,-100%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));">📍</div>',
+  iconSize: [0,0],
+  iconAnchor: [0,0]
+});
+
+function colorForCategory(cat){
+  const colors = {
+    "Nursing / Care de-skilling": "#7AA7E8",
+    "Au pair / domestic worker exploitation": "#FF8C7A",
+    "Marriage migration / residence dependency": "#C9B6E4",
+    "Racism / discrimination": "#FFB875",
+    "Undocumented status / access to services": "#B0A8B5",
+    "Labor rights / wages / working conditions": "#9BE3C8",
+    "Housing": "#D9A8E0",
+    "Family reunification / visa": "#8FCBE0",
+    "Isolation / mental health": "#FFD97D",
+    "Other / general concern": "#D8CFC8"
+  };
+  return colors[cat] || "#D8CFC8";
+}
+
+function renderMarkers(){
+  markers.forEach(m=>map.removeLayer(m));
+  markers = [];
+  pins.forEach((p)=>{
+    const isFlagged = flaggedIds.has(p.id);
+    if (isFlagged && !showFlagged) return;
+    const cat = autoTag(p.issue);
+    const marker = L.circleMarker([p.lat, p.lng], {
+      radius: 7,
+      fillColor: colorForCategory(cat),
+      color: isFlagged ? "#ce1126" : "#fff",
+      weight: isFlagged ? 2 : 1,
+      fillOpacity: 0.85
+    }).addTo(map);
+    marker.bindPopup(`
+      <b>${escapeHtml(p.city)}</b><br>
+      <span class="badge">${escapeHtml(p.generation || "—")} gen</span>
+      <span class="badge">${escapeHtml(p.occupation || "—")}</span><br>
+      <div style="margin:6px 0;font-size:0.85em;">${escapeHtml(p.issue)}</div>
+      <div style="font-size:0.75em;color:#888;">Tagged: ${cat}</div>
+      ${isFlagged ? '' : `<button onclick="flagPin(${JSON.stringify(p.id)})" style="margin-top:6px;font-size:0.7em;">🚩 Flag for review</button>`}
+    `);
+    markers.push(marker);
+  });
+}
+
+async function flagPin(id){
+  if (flaggedIds.has(id)) return;
+  flaggedIds.add(id);
+  renderMarkers();
+  renderAll();
+  if (LIVE){
+    try { await sb.from('flags').insert({ target_type: 'pin', target_id: id }); }
+    catch (err) { console.warn('Could not save flag:', err); }
+  } else {
+    demoSaveFlags();
+  }
+}
+
+map.on('click', function(e){
+  pendingLatLng = e.latlng;
+  if (pendingMarker) map.removeLayer(pendingMarker);
+  pendingMarker = L.marker(e.latlng, {icon: pendingIcon}).addTo(map);
+  document.getElementById('pinFormCard').style.display = 'block';
+  document.getElementById('cityInput').value = '';
+  document.getElementById('cityInput').focus();
+  document.getElementById('pinFormCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+  const hint = document.getElementById('pinHint');
+  hint.textContent = '📍 Pin placed! Fill in the form below, or click elsewhere on the map to move it.';
+  hint.classList.add('active');
+});
+
+/* ============ LOCATION SEARCH (auto-pin) ============ */
+function dropPendingPin(latlng, cityName){
+  pendingLatLng = latlng;
+  if (pendingMarker) map.removeLayer(pendingMarker);
+  pendingMarker = L.marker(latlng, {icon: pendingIcon}).addTo(map);
+  map.setView(latlng, 11);
+  document.getElementById('pinFormCard').style.display = 'block';
+  if (cityName) document.getElementById('cityInput').value = cityName;
+  document.getElementById('pinFormCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+  const hint = document.getElementById('pinHint');
+  hint.textContent = '📍 Pin placed! Fill in the form below, or click elsewhere on the map to move it.';
+  hint.classList.add('active');
+}
+
+async function searchLocation(){
+  const input = document.getElementById('locationSearchInput');
+  const status = document.getElementById('searchStatus');
+  const query = input.value.trim();
+  if (!query){ status.textContent = ''; return; }
+  status.textContent = '🔎 Looking that up…';
+  try{
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=${encodeURIComponent(query)}`;
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const results = await res.json();
+    if (!results || results.length === 0){
+      status.textContent = `😕 Couldn't find "${query}" in Germany. Try a different spelling, or just tap the map.`;
+      return;
+    }
+    const place = results[0];
+    const latlng = { lat: parseFloat(place.lat), lng: parseFloat(place.lon) };
+    const cityName = (place.display_name || query).split(',')[0];
+    dropPendingPin(latlng, cityName);
+    status.textContent = `✅ Found "${cityName}" — pin placed on the map.`;
+  }catch(err){
+    status.textContent = '⚠️ Search failed. Please try again or tap the map directly.';
+  }
+}
+
+document.getElementById('locationSearchBtn').addEventListener('click', searchLocation);
+document.getElementById('locationSearchInput').addEventListener('keydown', (e)=>{
+  if (e.key === 'Enter'){ e.preventDefault(); searchLocation(); }
+});
+
+document.getElementById('cancelPin').addEventListener('click', ()=>{
+  document.getElementById('pinFormCard').style.display = 'none';
+  pendingLatLng = null;
+  if (pendingMarker){ map.removeLayer(pendingMarker); pendingMarker = null; }
+  const hint = document.getElementById('pinHint');
+  hint.textContent = '👆 Click anywhere on the map to drop a pin at that spot.';
+  hint.classList.remove('active');
+  document.getElementById('searchStatus').textContent = '';
+});
+
+document.getElementById('pinForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  if (!pendingLatLng){ alert('Please click a location on the map first.'); return; }
+  const payload = {
+    lat: pendingLatLng.lat,
+    lng: pendingLatLng.lng,
+    city: document.getElementById('cityInput').value || 'Unspecified',
+    occupation: document.getElementById('occupationInput').value || null,
+    generation: document.getElementById('generationInput').value || null,
+    issue: document.getElementById('issueInput').value || '(no details provided)',
+    contact: document.getElementById('contactInput').value || null
+  };
+
+  let saved;
+  if (LIVE){
+    try {
+      const { data, error } = await sb.from('pins').insert(payload).select().single();
+      if (error) throw error;
+      saved = data;
+    } catch (err) {
+      console.error('Could not save pin:', err);
+      alert('Sorry — your story could not be saved right now. Please try again in a moment.');
+      return;
+    }
+  } else {
+    const nextId = pins.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1;
+    saved = { ...payload, id: nextId, created_at: new Date().toISOString() };
+  }
+  upsertPin(saved);          // realtime echo (if any) will be deduped
+  if (!LIVE) demoSavePins(); // persist the new local pin
+  renderMarkers();
+  renderAll();
+  document.getElementById('pinForm').reset();
+  document.getElementById('pinFormCard').style.display = 'none';
+  pendingLatLng = null;
+  if (pendingMarker){ map.removeLayer(pendingMarker); pendingMarker = null; }
+  const hint = document.getElementById('pinHint');
+  hint.textContent = '👆 Click anywhere on the map to drop a pin at that spot.';
+  hint.classList.remove('active');
+  document.getElementById('locationSearchInput').value = '';
+  document.getElementById('searchStatus').textContent = '';
+
+  openShareModal(saved, pins.length);
+});
+
+document.getElementById('adminToggle').addEventListener('click', ()=>{
+  showFlagged = !showFlagged;
+  document.getElementById('adminToggle').textContent = showFlagged ? "Hide flagged (admin view)" : "Show flagged (admin view)";
+  renderMarkers();
+  renderAll();
+});
+
+/* ============ SIDEBAR RENDERING ============ */
+function renderAll(){
+  const visiblePins = pins.filter(p => showFlagged || !flaggedIds.has(p.id));
+
+  // Total
+  document.getElementById('totalCount').textContent = visiblePins.length;
+
+  // Generation breakdown
+  const genCounts = {"1st":0,"2nd":0,"3rd":0,"Unspecified":0};
+  visiblePins.forEach(p=>{
+    const g = p.generation;
+    if (g==="1st"||g==="2nd"||g==="3rd") genCounts[g]++;
+    else genCounts["Unspecified"]++;
+  });
+  document.getElementById('genStats').innerHTML = Object.entries(genCounts)
+    .filter(([k,v])=>v>0)
+    .map(([k,v])=>`<div class="stat-row"><span>${k==="Unspecified"?"Not specified":k+" generation"}</span><span class="num">${v}</span></div>`)
+    .join('');
+
+  // Region breakdown (top 6)
+  const regionCounts = {};
+  visiblePins.forEach(p=> regionCounts[p.city] = (regionCounts[p.city]||0)+1 );
+  const topRegions = Object.entries(regionCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  document.getElementById('regionStats').innerHTML = topRegions
+    .map(([city,count])=>`<div class="stat-row"><span>${escapeHtml(city)}</span><span class="num">${count}</span></div>`)
+    .join('') || '<div class="stat-row"><span>No data yet</span></div>';
+
+  // Issue tally
+  const issueCounts = {};
+  visiblePins.forEach(p=>{
+    const cat = autoTag(p.issue);
+    issueCounts[cat] = (issueCounts[cat]||0)+1;
+  });
+  const totalIssues = visiblePins.length || 1;
+  const sortedIssues = Object.entries(issueCounts).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('issueStats').innerHTML = sortedIssues.map(([cat,count])=>{
+    const pct = Math.round((count/totalIssues)*100);
+    return `<div class="tag-bar-row">
+      <div class="tag-bar-label"><span>${cat}</span><span><b>${count}</b> (${pct}%)</span></div>
+      <div class="tag-bar-bg"><div class="tag-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('') || '<div class="helptext">No submissions yet.</div>';
+
+  // Recent feed (most recent first, last 8)
+  const feed = visiblePins.slice().reverse().slice(0,8).map(p=>({...p, cat:autoTag(p.issue)}));
+  document.getElementById('feedList').innerHTML = feed.map(p=>{
+    const isFlagged = flaggedIds.has(p.id);
+    const snippet = p.issue.length>140 ? p.issue.slice(0,140)+'…' : p.issue;
+    return `<div class="feed-item">
+      <div>${escapeHtml(snippet)}</div>
+      <div class="meta">
+        <span><span class="badge">${escapeHtml(p.city)}</span><span class="badge">${escapeHtml(p.generation||'—')} gen</span>${isFlagged?'<span class="badge flagged">flagged</span>':''}</span>
+        <span>${p.cat}</span>
+      </div>
+    </div>`;
+  }).join('') || '<div class="helptext">No submissions yet.</div>';
+
+  // Campaigns
+  document.getElementById('campaignsList').innerHTML = SEED_CAMPAIGNS.map(c=>`
+    <div class="campaign">
+      <h3>${c.title}</h3>
+      <p>${c.body}</p>
+      <div class="tagrow"><span class="badge">${c.tag}</span></div>
+    </div>
+  `).join('');
+}
+
+init();
+
+/* ============ THEME TOGGLE ============ */
+const THEME_KEY = "tinig_theme";
+function applyTheme(theme){
+  if (theme === 'dark'){
+    document.documentElement.setAttribute('data-theme','dark');
+    document.getElementById('themeToggle').textContent = '☀️ Light mode';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    document.getElementById('themeToggle').textContent = '🌙 Dark mode';
+  }
+  localStorage.setItem(THEME_KEY, theme);
+}
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+});
+applyTheme(localStorage.getItem(THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+
+/* ============ SHAREABLE STORY CARD ============ */
+function wrapLines(ctx, text, maxWidth){
+  const words = text.split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words){
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && line){
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawShareCard(pin, storyNumber){
+  const canvas = document.getElementById('shareCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cat = autoTag(pin.issue);
+
+  // Background gradient — warm pastel
+  const grad = ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,'#FFE3D6');
+  grad.addColorStop(0.5,'#FFF6E5');
+  grad.addColorStop(1,'#D8F2E6');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+
+  // Decorative circles
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = '#FFD97D'; ctx.beginPath(); ctx.arc(W-60, 60, 90, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#C9B6E4'; ctx.beginPath(); ctx.arc(50, H-60, 110, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // White card
+  const pad = 36;
+  roundRect(ctx, pad, pad, W-pad*2, H-pad*2, 28);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = 'rgba(214,178,150,0.35)';
+  ctx.shadowBlur = 24;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  let y = pad + 56;
+
+  // Header
+  ctx.fillStyle = '#4A4441';
+  ctx.font = '700 26px Quicksand, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('🇵🇭 Filipinx Confessions', pad+30, y);
+  y += 34;
+  ctx.font = '600 14px Nunito, sans-serif';
+  ctx.fillStyle = '#9C9189';
+  ctx.fillText('an anonymous voice from the diaspora', pad+30, y);
+  y += 46;
+
+  // Location
+  ctx.font = '700 34px Quicksand, sans-serif';
+  ctx.fillStyle = '#FF8C7A';
+  ctx.fillText('📍 ' + (pin.city || 'Germany'), pad+30, y);
+  y += 44;
+
+  // Badges
+  ctx.font = '700 15px Nunito, sans-serif';
+  let bx = pad+30;
+  const badges = [];
+  if (pin.occupation) badges.push(pin.occupation);
+  if (pin.generation) badges.push(pin.generation + ' generation');
+  badges.forEach(b=>{
+    const w = ctx.measureText(b).width + 28;
+    roundRect(ctx, bx, y-22, w, 32, 16);
+    ctx.fillStyle = colorForCategory(cat);
+    ctx.globalAlpha = 0.55;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#4A4441';
+    ctx.fillText(b, bx+14, y);
+    bx += w + 10;
+  });
+  y += 50;
+
+  // Divider
+  ctx.strokeStyle = '#F3E6DC';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad+30, y); ctx.lineTo(W-pad-30, y); ctx.stroke();
+  y += 40;
+
+  // Issue text
+  ctx.font = '600 22px Nunito, sans-serif';
+  ctx.fillStyle = '#4A4441';
+  let issueText = pin.issue || '';
+  if (issueText.length > 220) issueText = issueText.slice(0,217) + '…';
+  const lines = wrapLines(ctx, '"' + issueText + '"', W - (pad+30)*2);
+  lines.slice(0,7).forEach(line=>{
+    ctx.fillText(line, pad+30, y);
+    y += 32;
+  });
+
+  // Category tag near bottom
+  const bottomY = H - pad - 70;
+  ctx.font = '700 14px Nunito, sans-serif';
+  ctx.fillStyle = '#9C9189';
+  ctx.fillText('TOPIC: ' + cat.toUpperCase(), pad+30, bottomY);
+
+  // Footer
+  ctx.font = '700 13px Quicksand, sans-serif';
+  ctx.fillStyle = '#5B8FD9';
+  ctx.fillText('#FilipinxConfessionsGermany · #MigranteGermany · Voice #' + storyNumber, pad+30, H-pad-30);
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+function openShareModal(pin, storyNumber){
+  drawShareCard(pin, storyNumber);
+  document.getElementById('shareModal').classList.add('show');
+}
+
+document.getElementById('closeShareBtn').addEventListener('click', ()=>{
+  document.getElementById('shareModal').classList.remove('show');
+});
+
+document.getElementById('downloadCardBtn').addEventListener('click', ()=>{
+  const canvas = document.getElementById('shareCanvas');
+  const link = document.createElement('a');
+  link.download = 'tinig-ph-story.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+document.getElementById('shareFbBtn').addEventListener('click', ()=>{
+  const shareUrl = window.location.href;
+  const quote = encodeURIComponent("I just shared my story anonymously on Filipinx Confessions in Germany 🇵🇭💛 #FilipinxConfessionsGermany #MigranteGermany — download the card and share yours too!");
+  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${quote}`;
+  window.open(fbUrl, '_blank', 'width=600,height=500');
+});
+
+/* ============ ANONYMOUS CHAT (single general room) ============ */
+let chatMsgs = [];
+let presenceChannel = null;
+
+function setChatNick(){ document.getElementById('chatNick').textContent = myNickname; }
+function setOnline(n){ document.getElementById('onlineCount').textContent = n; }
+function chatTime(ts){
+  const d = ts ? new Date(ts) : new Date();
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderChat(){
+  const box = document.getElementById('chatMessages');
+  if (!chatMsgs.length){
+    box.innerHTML = '<div class="chat-empty">No messages yet — say kumusta! 👋</div>';
+    return;
+  }
+  box.innerHTML = chatMsgs.map(m=>{
+    const mine = m.nickname === myNickname;
+    return `<div class="chat-msg${mine ? ' me' : ''}">
+      <span class="who">${escapeHtml(m.nickname)}</span><span class="when">${chatTime(m.created_at)}</span>
+      <span class="body">${escapeHtml(m.text)}</span>
+    </div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function startDemoChat(){
+  document.getElementById('chatNote').textContent =
+    '💬 Demo mode — chat is local to this browser only. It becomes live for everyone once Supabase is connected.';
+  chatMsgs = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+  renderChat();
+  setOnline(1);
+}
+
+async function initChat(){
+  setChatNick();
+
+  document.getElementById('nickShuffle').addEventListener('click', ()=>{
+    myNickname = makeNickname();
+    localStorage.setItem(NICK_KEY, myNickname);
+    setChatNick();
+    renderChat();
+    if (LIVE && presenceChannel){ presenceChannel.track({ nickname: myNickname, ref: SESSION_ID }); }
+  });
+
+  document.getElementById('chatForm').addEventListener('submit', sendChat);
+
+  if (!LIVE){ startDemoChat(); return; }
+
+  try {
+    const { data, error } = await sb
+      .from('messages').select('*')
+      .eq('room', 'general')
+      .order('created_at', { ascending: true })
+      .limit(100);
+    if (error) throw error;
+    chatMsgs = data || [];
+    renderChat();
+
+    // live incoming messages from everyone
+    sb.channel('public:messages')
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room=eq.general' },
+        payload => { chatMsgs.push(payload.new); renderChat(); })
+      .subscribe();
+
+    // online count via Realtime Presence (one entry per open tab)
+    presenceChannel = sb.channel('online-general', { config: { presence: { key: SESSION_ID } } });
+    presenceChannel.on('presence', { event: 'sync' }, ()=>{
+      setOnline(Object.keys(presenceChannel.presenceState()).length);
+    });
+    presenceChannel.subscribe(async (status)=>{
+      if (status === 'SUBSCRIBED'){
+        await presenceChannel.track({ nickname: myNickname, ref: SESSION_ID });
+      }
+    });
+  } catch (err) {
+    console.warn('Live chat unavailable, using local demo chat:', err.message || err);
+    startDemoChat();
+  }
+}
+
+async function sendChat(e){
+  e.preventDefault();
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  if (LIVE){
+    try {
+      const { error } = await sb.from('messages').insert({ room: 'general', nickname: myNickname, text });
+      if (error) throw error;
+      // realtime will append it for everyone, including us
+    } catch (err) {
+      console.error('Send failed:', err);
+      alert('Message could not be sent. Please try again.');
+    }
+  } else {
+    chatMsgs.push({ nickname: myNickname, text, created_at: new Date().toISOString() });
+    localStorage.setItem(CHAT_KEY, JSON.stringify(chatMsgs.slice(-100)));
+    renderChat();
+  }
+}
+</script>
+
+</body>
+</html>
